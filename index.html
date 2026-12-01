@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2 IPA Pronunciation Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f3e8ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1), 0 8px 10px -6px rgba(59, 130, 246, 0.1);
+        }
+        .bounce-hover:hover {
+            transform: translateY(-4px);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes pulse-star {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.25) rotate(12deg); }
+        }
+        .star-animate {
+            animation: pulse-star 0.6s ease-in-out;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- Main App Container -->
+    <div id="app" class="min-h-screen flex flex-col">
+        
+        <!-- Top Navigation Bar (Hidden on Login) -->
+        <header id="navbar" class="hidden bg-white/90 backdrop-blur-md border-b border-indigo-100 sticky top-0 z-40 px-4 py-3 shadow-sm">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('guide')">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-500 flex items-center justify-center text-white font-display font-bold text-xl shadow-md">
+                        /ə/
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-lg sm:text-xl text-indigo-950 leading-tight">IPA Master <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full align-middle">B2</span></h1>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/60 order-3 sm:order-2 w-full sm:w-auto justify-center">
+                    <button onclick="switchTab('guide')" id="tab-guide" class="nav-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 bg-white text-indigo-600 shadow-sm">
+                        <span>👄</span> <span class="hidden xs:inline">1. Visual Guide</span><span class="xs:hidden">Guide</span>
+                    </button>
+                    <button onclick="switchTab('exercises')" id="tab-exercises" class="nav-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-all flex items-center justify-center gap-1.5">
+                        <span>✍️</span> <span class="hidden xs:inline">2. Exercises</span><span class="xs:hidden">Practice</span>
+                    </button>
+                    <button onclick="switchTab('games')" id="tab-games" class="nav-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-all flex items-center justify-center gap-1.5">
+                        <span>🎮</span> <span class="hidden xs:inline">3. Games</span><span class="xs:hidden">Games</span>
+                    </button>
+                </nav>
+
+                <!-- Student Profile & Star Counter -->
+                <div class="flex items-center gap-3 order-2 sm:order-3">
+                    <!-- Star Badge -->
+                    <div id="star-badge" class="flex items-center gap-1.5 bg-amber-100 border border-amber-300 text-amber-800 px-3.5 py-1.5 rounded-2xl font-display font-bold text-base shadow-inner">
+                        <span class="text-amber-500 text-lg">⭐</span>
+                        <span id="star-count">0</span>
+                    </div>
+
+                    <!-- User Pill -->
+                    <button onclick="logout()" title="Switch Student" class="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-2xl transition-colors">
+                        <span id="header-avatar" class="text-xl">🦊</span>
+                        <span id="header-name" class="font-semibold text-sm text-indigo-950 max-w-[90px] truncate">Student</span>
+                        <span class="text-xs text-indigo-400">↺</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toast / Notification Banner -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+            <div class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+                <span id="toast-icon" class="text-2xl">⭐</span>
+                <div>
+                    <p id="toast-title" class="font-display font-bold text-sm">Awesome!</p>
+                    <p id="toast-msg" class="text-xs text-slate-300">You earned +1 Star!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 1: LOGIN & CHARACTER SELECTION      -->
+        <!-- ========================================== -->
+        <main id="screen-login" class="flex-1 flex items-center justify-center p-4">
+            <div class="max-w-lg w-full bg-white rounded-3xl p-6 sm:p-10 card-shadow border border-indigo-100 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-gradient-to-tr from-indigo-500 to-purple-500 text-white font-display font-bold text-3xl mb-4 shadow-lg">
+                    /ʃ/
+                </div>
+                <h1 class="font-display font-bold text-3xl sm:text-4xl text-slate-900 mb-2">IPA Pronunciation Lab</h1>
+                <p class="text-slate-500 text-sm sm:text-base mb-8">Level B2 • Master tricky consonants, -ed endings, rhymes & homophones!</p>
+
+                <!-- Step 1: Enter Name -->
+                <div class="text-left mb-6">
+                    <label for="student-name-input" class="block text-sm font-bold text-slate-700 mb-2">1. What's your name?</label>
+                    <input type="text" id="student-name-input" placeholder="Enter your name or nickname..." 
+                        class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-slate-800 font-medium transition-all"
+                        onkeypress="if(event.key === 'Enter') startStudying()">
+                </div>
+
+                <!-- Step 2: Choose Character -->
+                <div class="text-left mb-8">
+                    <label class="block text-sm font-bold text-slate-700 mb-3">2. Choose your study buddy:</label>
+                    <div id="avatar-grid" class="grid grid-cols-4 gap-3">
+                        <!-- Avatars injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Error msg -->
+                <p id="login-error" class="hidden text-rose-500 text-sm font-semibold mb-4">Please enter your name first! 😊</p>
+
+                <!-- Start Button -->
+                <button onclick="startStudying()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-display font-bold text-lg shadow-lg shadow-indigo-200 transition-all transform active:scale-95">
+                    Start Studying 🚀
+                </button>
+            </div>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 2: PART 1 - VISUAL GUIDE            -->
+        <!-- ========================================== -->
+        <section id="screen-guide" class="hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-100 px-3 py-1 rounded-full">Phần 1 • Khẩu Hình & Quy Tắc Phát Âm</span>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-2">Hình Ảnh Hướng Dẫn Phát Âm & Bảng IPA</h2>
+                    <p class="text-slate-600 text-sm sm:text-base">Nhấp vào từng thẻ âm hoặc quy tắc để xem sơ đồ khẩu hình miệng, vị trí đặt lưỡi và nghe phát âm mẫu.</p>
+                </div>
+                <div class="text-xs bg-white px-4 py-2.5 rounded-2xl border border-slate-200 text-slate-600 flex items-center gap-2 shadow-sm">
+                    <span>🔊</span> Mẹo: Nhấn vào biểu tượng loa để nghe phát âm chuẩn!
+                </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap gap-2 mb-6">
+                <button onclick="filterGuide('all', this)" class="guide-filter active px-4 py-2 rounded-2xl text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all">Tất cả (44 âm IPA & Quy tắc)</button>
+                <button onclick="filterGuide('focus', this)" class="guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all">Trọng tâm: /ʃ/ /tʃ/ /ʒ/ /dʒ/ /θ/ /ð/</button>
+                <button onclick="filterGuide('monophthongs', this)" class="guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all">Nguyên âm đơn (12 âm)</button>
+                <button onclick="filterGuide('diphthongs', this)" class="guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all">Nguyên âm đôi (8 âm)</button>
+                <button onclick="filterGuide('consonants', this)" class="guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all">Phụ âm còn lại (18 âm)</button>
+                <button onclick="filterGuide('ed', this)" class="guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all">Đuôi -ed & Đồng âm / Vần</button>
+            </div>
+
+            <!-- Visual Cards Grid -->
+            <div id="guide-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards generated via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 3: PART 2 - EXERCISES               -->
+        <!-- ========================================== -->
+        <section id="screen-exercises" class="hidden flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6">
+            <div class="mb-6">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">Part 2 • B2 Practice Drills</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-2">Interactive Pronunciation Exercises</h2>
+                <p class="text-slate-600 text-sm sm:text-base">Complete quizzes to earn stars! Choose a focus module below.</p>
+            </div>
+
+            <!-- Module Selector -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                <button onclick="loadExerciseTopic('consonants')" id="ex-btn-consonants" class="ex-topic-btn p-3.5 rounded-2xl bg-indigo-600 text-white font-semibold text-sm text-left shadow-md transition-all">
+                    <div class="text-xl mb-1">👅</div>
+                    <div>/ʃ/ /tʃ/ /θ/ /ð/...</div>
+                    <div class="text-xs opacity-80 font-normal">10 Questions</div>
+                </button>
+                <button onclick="loadExerciseTopic('ed')" id="ex-btn-ed" class="ex-topic-btn p-3.5 rounded-2xl bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200 font-semibold text-sm text-left transition-all">
+                    <div class="text-xl mb-1">⏱️</div>
+                    <div>-ed Endings</div>
+                    <div class="text-xs text-slate-400 font-normal">10 Questions</div>
+                </button>
+                <button onclick="loadExerciseTopic('homophones')" id="ex-btn-homophones" class="ex-topic-btn p-3.5 rounded-2xl bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200 font-semibold text-sm text-left transition-all">
+                    <div class="text-xl mb-1">👯</div>
+                    <div>Homophones</div>
+                    <div class="text-xs text-slate-400 font-normal">10 Questions</div>
+                </button>
+                <button onclick="loadExerciseTopic('rhyme')" id="ex-btn-rhyme" class="ex-topic-btn p-3.5 rounded-2xl bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200 font-semibold text-sm text-left transition-all">
+                    <div class="text-xl mb-1">🎵</div>
+                    <div>B2 Rhymes</div>
+                    <div class="text-xs text-slate-400 font-normal">10 Questions</div>
+                </button>
+            </div>
+
+            <!-- Quiz Card Container -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-slate-100">
+                <!-- Progress Bar -->
+                <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+                    <span id="ex-progress-text">Question 1 of 5</span>
+                    <span id="ex-score-text" class="text-amber-600">Session Stars: 0 ⭐</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+                    <div id="ex-progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: 20%"></div>
+                </div>
+
+                <!-- Question Area -->
+                <div id="ex-content">
+                    <!-- Dynamic Question Content -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- SCREEN 4: PART 3 - GAMES                   -->
+        <!-- ========================================== -->
+        <section id="screen-games" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
+            <div class="mb-6">
+                <span class="text-xs font-bold uppercase tracking-wider text-purple-600 bg-purple-100 px-3 py-1 rounded-full">Part 3 • Arcade Arena</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mt-2">Pronunciation Mini-Games</h2>
+                <p class="text-slate-600 text-sm sm:text-base">Test your speed and accuracy to win bonus stars!</p>
+            </div>
+
+            <!-- Game Selection Tabs -->
+            <div class="flex flex-wrap gap-3 mb-6">
+                <button onclick="selectGame('sorter')" id="game-tab-sorter" class="px-5 py-3 rounded-2xl font-display font-bold text-base bg-purple-600 text-white shadow-md transition-all flex items-center gap-2">
+                    <span>🧺</span> Sound Basket Sorter
+                </button>
+                <button onclick="selectGame('memory')" id="game-tab-memory" class="px-5 py-3 rounded-2xl font-display font-bold text-base bg-white text-slate-700 border border-slate-200 hover:bg-purple-50 transition-all flex items-center gap-2">
+                    <span>🃏</span> Homophone & Rhyme Match
+                </button>
+            </div>
+
+            <!-- GAME 1: SOUND SORTER -->
+            <div id="game-sorter-area" class="bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-purple-100">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-display font-bold text-xl text-slate-900">Sound Basket Sorter</h3>
+                        <p class="text-sm text-slate-500">Sort the falling word into the correct IPA sound basket!</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <select id="sorter-mode" onchange="initSorterGame()" class="px-3 py-2 rounded-xl bg-slate-100 text-sm font-semibold text-slate-700 border border-slate-200 focus:outline-none">
+                            <option value="ed">-ed Endings (/t/, /d/, /ɪd/)</option>
+                            <option value="fricatives">/ʃ/ vs /tʃ/ vs /dʒ/ vs /ʒ/</option>
+                            <option value="th">/θ/ (Voiceless) vs /ð/ (Voiced)</option>
+                            <option value="vowels">Tricky B2 Vowels (/ɪ/ vs /iː/ vs /e/)</option>
+                        </select>
+                        <div class="bg-purple-100 text-purple-800 px-4 py-2 rounded-xl font-display font-bold text-sm">
+                            Streak: <span id="sorter-streak">0</span> 🔥
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Word Card -->
+                <div class="flex flex-col items-center justify-center my-8">
+                    <div id="sorter-card" class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white px-10 py-8 rounded-3xl shadow-xl text-center transform transition-all">
+                        <span class="text-xs uppercase tracking-widest opacity-75 block mb-1">Target Word</span>
+                        <div class="flex items-center justify-center gap-3">
+                            <span id="sorter-word" class="font-display font-bold text-3xl sm:text-4xl">watched</span>
+                            <button onclick="speakWord(document.getElementById('sorter-word').innerText)" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-lg transition-colors" title="Listen">
+                                🔊
+                            </button>
+                        </div>
+                        <span id="sorter-hint" class="text-xs text-indigo-100 mt-2 block">Focus on the highlighted sound</span>
+                    </div>
+                </div>
+
+                <!-- Baskets -->
+                <div id="sorter-baskets" class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                    <!-- Baskets injected dynamically -->
+                </div>
+            </div>
+
+            <!-- GAME 2: MEMORY MATCH -->
+            <div id="game-memory-area" class="hidden bg-white rounded-3xl p-6 sm:p-8 card-shadow border border-purple-100">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-display font-bold text-xl text-slate-900">Homophone & Rhyme Memory</h3>
+                        <p class="text-sm text-slate-500">Flip two cards that share the exact same pronunciation (homophones) or rhyme!</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-bold text-slate-600">Pairs Found: <span id="memory-pairs" class="text-purple-600">0</span>/6</span>
+                        <button onclick="initMemoryGame()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                            New Deck 🔄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4x3 Card Grid -->
+                <div id="memory-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto">
+                    <!-- Cards injected dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-auto py-6 text-center text-xs text-slate-400">
+            B2 English Pronunciation Interactive Lab • Click 🔊 on any word to hear native synthesis
+        </footer>
+    </div>
+
+    <script>
+        // ==========================================
+        // APPLICATION STATE & AVATAR OPTIONS
+        // ==========================================
+        const AVATARS = [
+            { emoji: '🦊', name: 'Fox' },
+            { emoji: '🐼', name: 'Panda' },
+            { emoji: '🐨', name: 'Koala' },
+            { emoji: '🦁', name: 'Lion' },
+            { emoji: '🐸', name: 'Frog' },
+            { emoji: '🦉', name: 'Owl' },
+            { emoji: '🐰', name: 'Bunny' },
+            { emoji: '🦄', name: 'Unicorn' }
+        ];
+
+        let state = {
+            studentName: '',
+            avatar: '🦊',
+            selectedAvatarIndex: 0,
+            stars: 0,
+            currentTab: 'guide'
+        };
+
+        // ==========================================
+        // EDUCATIONAL CONTENT DATABASE (LEVEL B2 - COMPLETE 44 IPA + RULES)
+        // ==========================================
+        const GUIDE_DATA = [
+            // --- 6 FOCUS CONSONANTS ---
+            {
+                id: 'sh', category: 'focus', ipa: '/ʃ/',
+                title: 'Âm xát sau lợi vô thanh (Âm "S nặng")',
+                examples: ['machine', 'brochure', 'ambitious', 'sugar'],
+                howTo: 'Chu tròn môi nhẹ hướng về phía trước. Nâng phần thân lưỡi gần vòm miệng (ngay sau gờ lợi trên) nhưng không chạm hẳn. Đẩy luồng hơi ra đều và êm. Không làm rung dây thanh quản.',
+                svgType: 'sh'
+            },
+            {
+                id: 'tsh', category: 'focus', ipa: '/tʃ/',
+                title: 'Âm tắc xát vô thanh (Âm "Ch" bật hơi)',
+                examples: ['architecture', 'righteous', 'cello', 'mutual'],
+                howTo: 'Đặt đầu lưỡi chạm chặt vào gờ lợi phía sau răng cửa trên (giống âm /t/), sau đó bật nhẹ lưỡi ra để chuyển ngay sang âm /ʃ/. Luồng hơi bật ra dứt khoát và không rung cổ họng.',
+                svgType: 'tsh'
+            },
+            {
+                id: 'zh', category: 'focus', ipa: '/ʒ/',
+                title: 'Âm xát sau lợi hữu thanh',
+                examples: ['measure', 'genre', 'camouflage', 'seizure'],
+                howTo: 'Khẩu hình môi và vị trí đặt lưỡi giống hệt âm /ʃ/, NHƯNG bạn phải làm rung dây thanh quản! Đặt ngón tay lên cổ họng để cảm nhận độ rung rõ rệt khi phát âm.',
+                svgType: 'zh'
+            },
+            {
+                id: 'dzh', category: 'focus', ipa: '/dʒ/',
+                title: 'Âm tắc xát hữu thanh',
+                examples: ['exaggerate', 'procedure', 'soldier', 'gauge'],
+                howTo: 'Thao tác chạm và bật lưỡi giống hệt âm /tʃ/, bắt đầu từ vị trí âm /d/ rồi chuyển nhanh sang /ʒ/, kết hợp làm rung mạnh dây thanh quản.',
+                svgType: 'dzh'
+            },
+            {
+                id: 'theta', category: 'focus', ipa: '/θ/',
+                title: 'Âm xát răng vô thanh ("Th" thổi hơi)',
+                examples: ['thorough', 'aesthetic', 'author', 'breath'],
+                howTo: 'Đặt nhẹ đầu lưỡi vào giữa hai hàm răng cửa trên và dưới. Thổi nhẹ luồng hơi qua khe hở giữa lưỡi và răng trên. Tuyệt đối KHÔNG làm rung cổ họng.',
+                svgType: 'th_voiceless'
+            },
+            {
+                id: 'eth', category: 'focus', ipa: '/ð/',
+                title: 'Âm xát răng hữu thanh ("Th" rung)',
+                examples: ['breathe', 'worthy', 'soothe', 'rhythm'],
+                howTo: 'Giữ đầu lưỡi nhẹ nhàng giữa hai hàm răng giống như âm /θ/, nhưng bật giọng (làm rung dây thanh quản) để đầu lưỡi rung nhẹ khi chạm vào răng trên.',
+                svgType: 'th_voiced'
+            },
+
+            // --- SPECIAL RULES (-ED, HOMOPHONES, RHYMES) ---
+            {
+                id: 'ed_rule', category: 'ed', ipa: '/t/ • /d/ • /ɪd/',
+                title: 'Quy tắc phát âm đuôi -ed',
+                examples: ['laughed /t/', 'damaged /d/', 'persuaded /ɪd/'],
+                howTo: '1) Đọc là /ɪd/ CHỈ KHI từ kết thúc bằng âm /t/ hoặc /d/ (thêm 1 âm tiết). 2) Đọc là /t/ sau các âm vô thanh (/p, k, f, s, ʃ, tʃ/). 3) Đọc là /d/ sau các âm hữu thanh còn lại và tất cả nguyên âm.',
+                svgType: 'ed'
+            },
+            {
+                id: 'homophones_rule', category: 'ed', ipa: 'Đồng âm / Khác chữ',
+                title: 'Từ đồng âm trình độ B2 (Homophones)',
+                examples: ['colonel / kernel', 'stationary / stationery', 'bare / bear'],
+                howTo: 'Từ đồng âm có phiên âm quốc tế (IPA) giống hệt nhau dù cách viết và nghĩa hoàn toàn khác nhau. Hãy đặc biệt chú ý các âm câm (ví dụ: aisle / isle, subtle).',
+                svgType: 'homo'
+            },
+            {
+                id: 'rhyme_rule', category: 'ed', ipa: 'Trùng vần cuối',
+                title: 'Vần điệu dễ nhầm lẫn (Rhymes)',
+                examples: ['plough / bough', 'though / dough', 'height / bite'],
+                howTo: 'Đừng bao giờ chỉ nhìn mặt chữ để đoán vần trong tiếng Anh! Các từ kết thúc bằng "-ough" có tới hơn 6 cách đọc. Luôn đối chiếu nguyên âm mang trọng âm và phụ âm cuối.',
+                svgType: 'rhyme'
+            },
+
+            // --- 12 MONOPHTHONGS (NGUYÊN ÂM ĐƠN) ---
+            {
+                id: 'i_long', category: 'monophthongs', ipa: '/iː/',
+                title: 'Nguyên âm /iː/ dài (Căng môi)',
+                examples: ['colleague', 'fatigue', 'intrigue', 'receipt'],
+                howTo: 'Khóe miệng kéo sang hai bên như đang mỉm cười, lưỡi nâng cao sát vòm miệng trước. Kéo dài âm thanh khoảng 1.5 giây.',
+                svgType: 'vowel_front_high'
+            },
+            {
+                id: 'i_short', category: 'monophthongs', ipa: '/ɪ/',
+                title: 'Nguyên âm /ɪ/ ngắn (Thả lỏng)',
+                examples: ['women', 'busy', 'counterfeit', 'hypocrite'],
+                howTo: 'Môi thả lỏng tự nhiên, hơi mở nhẹ hơn âm /iː/. Lưỡi hạ thấp hơn một chút và phát âm dứt khoát, ngắn gọn.',
+                svgType: 'vowel_front_high'
+            },
+            {
+                id: 'u_short', category: 'monophthongs', ipa: '/ʊ/',
+                title: 'Nguyên âm /ʊ/ ngắn',
+                examples: ['bosom', 'courier', 'cushion', 'butcher'],
+                howTo: 'Môi hơi tròn nhẹ và thả lỏng (không chu chặt). Lưỡi kéo nhẹ về phía sau, phát âm ngắn và dứt khoát.',
+                svgType: 'vowel_back_high'
+            },
+            {
+                id: 'u_long', category: 'monophthongs', ipa: '/uː/',
+                title: 'Nguyên âm /uː/ dài (Chu tròn môi)',
+                examples: ['manoeuvre', 'enthusiasm', 'bruise', 'queue'],
+                howTo: 'Môi chu tròn nhỏ như đang thổi sáo, phần cuống lưỡi nâng cao về phía sau. Kéo dài âm thanh đều và chắc.',
+                svgType: 'vowel_back_high'
+            },
+            {
+                id: 'e_short', category: 'monophthongs', ipa: '/e/',
+                title: 'Nguyên âm /e/ ngắn',
+                examples: ['jeopardy', 'bury', 'aesthetic', 'endeavour'],
+                howTo: 'Miệng mở vừa phải (khoảng một ngón tay), môi thư giãn. Đầu lưỡi chạm nhẹ chân răng cửa dưới, phát âm ngắn.',
+                svgType: 'vowel_front_mid'
+            },
+            {
+                id: 'schwa', category: 'monophthongs', ipa: '/ə/',
+                title: 'Âm Schwa /ə/ (Nguyên âm lười)',
+                examples: ['phenomenon', 'photograph', 'thorough', 'subtle'],
+                howTo: 'Đây là âm phổ biến nhất trong tiếng Anh! Môi và lưỡi hoàn toàn thả lỏng tự nhiên, phát âm rất nhẹ và ngắn ở các âm tiết không nhấn trọng âm.',
+                svgType: 'vowel_center'
+            },
+            {
+                id: 'er_long', category: 'monophthongs', ipa: '/ɜː/',
+                title: 'Nguyên âm /ɜː/ dài (Cong lưỡi nhẹ)',
+                examples: ['colonel', 'rehearse', 'courtesy', 'yearn'],
+                howTo: 'Môi hơi hé tự nhiên, phần thân lưỡi nâng ở độ cao trung bình giữa khoang miệng. Kéo dài âm thanh (giống âm "ơ" kéo dài).',
+                svgType: 'vowel_center'
+            },
+            {
+                id: 'or_long', category: 'monophthongs', ipa: '/ɔː/',
+                title: 'Nguyên âm /ɔː/ dài',
+                examples: ['exhaust', 'awkward', 'applause', 'fraud'],
+                howTo: 'Môi tròn và hơi đưa về phía trước, hàm dưới hạ nhẹ. Lưỡi lùi về phía sau và kéo dài âm thanh.',
+                svgType: 'vowel_back_mid'
+            },
+            {
+                id: 'ae', category: 'monophthongs', ipa: '/æ/',
+                title: 'Nguyên âm /æ/ ("A" bẹt)',
+                examples: ['salmon', 'plaid', 'stamina', 'catastrophe'],
+                howTo: 'Mở rộng khẩu hình miệng cả chiều ngang lẫn chiều dọc (hạ thấp hàm dưới). Đầu lưỡi chạm chân răng dưới, phát âm dứt khoát.',
+                svgType: 'vowel_front_low'
+            },
+            {
+                id: 'uh_short', category: 'monophthongs', ipa: '/ʌ/',
+                title: 'Nguyên âm /ʌ/ ngắn',
+                examples: ['stomach', 'blood', 'courage', 'nourish'],
+                howTo: 'Miệng mở vừa phải, môi thả lỏng không tròn. Lưỡi đặt ở vị trí thấp giữa khoang miệng, bật âm ngắn gọn, dứt khoát.',
+                svgType: 'vowel_center'
+            },
+            {
+                id: 'ar_long', category: 'monophthongs', ipa: '/ɑː/',
+                title: 'Nguyên âm /ɑː/ dài',
+                examples: ['draught', 'sergeant', 'heart', 'balm'],
+                howTo: 'Hạ thấp hàm dưới, mở rộng khoang miệng theo chiều dọc (như khi bác sĩ khám họng). Lưỡi hạ thấp và lùi ra sau, kéo dài âm.',
+                svgType: 'vowel_back_low'
+            },
+            {
+                id: 'o_short', category: 'monophthongs', ipa: '/ɒ/',
+                title: 'Nguyên âm /ɒ/ ngắn (Anh-Anh)',
+                examples: ['yacht', 'acknowledge', 'bureaucracy', 'chronicle'],
+                howTo: 'Môi hơi tròn và mở rộng hơn âm /ɔː/, hàm dưới hạ thấp. Lưỡi lùi ra sau và phát âm rất ngắn gọn.',
+                svgType: 'vowel_back_low'
+            },
+
+            // --- 8 DIPHTHONGS (NGUYÊN ÂM ĐÔI) ---
+            {
+                id: 'ia', category: 'diphthongs', ipa: '/ɪə/',
+                title: 'Nguyên âm đôi /ɪə/',
+                examples: ['weird', 'pierce', 'atmosphere', 'severe'],
+                howTo: 'Bắt đầu từ âm /ɪ/ (môi hơi hé) rồi trượt nhanh và nhẹ nhàng về âm /ə/ (thả lỏng hoàn toàn).',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'ei', category: 'diphthongs', ipa: '/eɪ/',
+                title: 'Nguyên âm đôi /eɪ/',
+                examples: ['gauge', 'vein', 'campaign', 'ballet'],
+                howTo: 'Bắt đầu với khẩu hình âm /e/ (miệng mở vừa) sau đó nâng lưỡi và khép nhẹ miệng về phía âm /ɪ/.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'ua', category: 'diphthongs', ipa: '/ʊə/',
+                title: 'Nguyên âm đôi /ʊə/',
+                examples: ['tour', 'mature', 'obscure', 'endure'],
+                howTo: 'Bắt đầu bằng việc chu nhẹ môi ở âm /ʊ/, sau đó mở rộng và thả lỏng môi về âm /ə/.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'oi', category: 'diphthongs', ipa: '/ɔɪ/',
+                title: 'Nguyên âm đôi /ɔɪ/',
+                examples: ['poignant', 'buoy', 'turmoil', 'exploit'],
+                howTo: 'Bắt đầu với môi tròn ở âm /ɔː/ rồi kéo nhanh khóe miệng sang hai bên để kết thúc ở âm /ɪ/.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'ou', category: 'diphthongs', ipa: '/əʊ/',
+                title: 'Nguyên âm đôi /əʊ/',
+                examples: ['though', 'sew', 'pharaoh', 'brooch'],
+                howTo: 'Bắt đầu ở vị trí trung tâm thả lỏng /ə/, sau đó thu tròn môi lại để kết thúc ở âm /ʊ/.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'ea', category: 'diphthongs', ipa: '/eə/',
+                title: 'Nguyên âm đôi /eə/',
+                examples: ['heir', 'scarce', 'despair', 'prairie'],
+                howTo: 'Mở miệng ở âm /e/ (hơi rộng hơn một chút) rồi lướt nhẹ vào âm /ə/ ở giữa khoang miệng.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'ai', category: 'diphthongs', ipa: '/aɪ/',
+                title: 'Nguyên âm đôi /aɪ/',
+                examples: ['height', 'aisle', 'sleight', 'paradigm'],
+                howTo: 'Mở rộng miệng ở âm /a/ (hạ thấp hàm), sau đó nâng hàm và lưỡi lên nhanh về phía âm /ɪ/.',
+                svgType: 'diphthong'
+            },
+            {
+                id: 'au', category: 'diphthongs', ipa: '/aʊ/',
+                title: 'Nguyên âm đôi /aʊ/',
+                examples: ['plough', 'bough', 'drought', 'foul'],
+                howTo: 'Mở rộng miệng ở âm /a/, sau đó thu môi tròn nhỏ lại khi trượt sang âm /ʊ/.',
+                svgType: 'diphthong'
+            },
+
+            // --- REMAINING 18 CONSONANTS ---
+            {
+                id: 'p_b', category: 'consonants', ipa: '/p/ • /b/',
+                title: 'Âm môi - môi /p/ (Vô thanh) & /b/ (Hữu thanh)',
+                examples: ['subtle (b câm)', 'receipt (p câm)', 'plumber (b câm)'],
+                howTo: 'Mím chặt hai môi để chặn luồng hơi, sau đó bật mạnh ra. /p/ chỉ bật hơi (không rung cổ); /b/ làm rung dây thanh quản.',
+                svgType: 'bilabial'
+            },
+            {
+                id: 't_d', category: 'consonants', ipa: '/t/ • /d/',
+                title: 'Âm đầu lưỡi - lợi /t/ (Vô thanh) & /d/ (Hữu thanh)',
+                examples: ['whistle (t câm)', 'mortgage (t câm)', 'handsome (d câm)'],
+                howTo: 'Đặt đầu lưỡi chạm vào gờ lợi ngay sau răng cửa trên, nén hơi rồi bật đầu lưỡi xuống. /t/ vô thanh, /d/ hữu thanh.',
+                svgType: 'alveolar'
+            },
+            {
+                id: 'k_g', category: 'consonants', ipa: '/k/ • /g/',
+                title: 'Âm cuống lưỡi /k/ (Vô thanh) & /g/ (Hữu thanh)',
+                examples: ['choir /k/', 'knuckle (k câm)', 'diaphragm (g câm)'],
+                howTo: 'Nâng phần cuống lưỡi chạm vào ngạc mềm phía sau vòm miệng để chặn hơi, sau đó hạ lưỡi bật hơi ra. /k/ vô thanh, /g/ hữu thanh.',
+                svgType: 'velar'
+            },
+            {
+                id: 'f_v', category: 'consonants', ipa: '/f/ • /v/',
+                title: 'Âm răng - môi /f/ (Vô thanh) & /v/ (Hữu thanh)',
+                examples: ['draught /f/', 'nephew /v/ hoặc /f/', 'of /əv/'],
+                howTo: 'Hàm răng cửa trên chạm nhẹ lên mặt trong của môi dưới. Thổi hơi qua khe hở. /f/ không rung cổ; /v/ rung dây thanh quản.',
+                svgType: 'labiodental'
+            },
+            {
+                id: 's_z', category: 'consonants', ipa: '/s/ • /z/',
+                title: 'Âm xát lợi /s/ (Vô thanh) & /z/ (Hữu thanh)',
+                examples: ['scent /s/', 'dessert /z/', 'chassis (s cuối câm)'],
+                howTo: 'Hai hàm răng khép hờ, đầu lưỡi đưa gần gờ lợi trên (không chạm). Đẩy luồng hơi rít qua kẽ răng. /s/ vô thanh, /z/ hữu thanh.',
+                svgType: 'alveolar'
+            },
+            {
+                id: 'm_n_ng', category: 'consonants', ipa: '/m/ • /n/ • /ŋ/',
+                title: '3 Âm mũi hữu thanh /m/, /n/, /ŋ/',
+                examples: ['autumn (n câm)', 'pneumonia (p câm)', 'anxiety /ŋ/'],
+                howTo: 'Chặn luồng hơi ở miệng (/m/: mím môi; /n/: đầu lưỡi chạm lợi; /ŋ/: cuống lưỡi chạm ngạc mềm) để hơi thoát hoàn toàn qua đường mũi.',
+                svgType: 'nasal'
+            },
+            {
+                id: 'h_l_r', category: 'consonants', ipa: '/h/ • /l/ • /r/',
+                title: 'Âm họng /h/, Âm bên /l/ & Âm tiếp cận /r/',
+                examples: ['heir (h câm)', 'salmon (l câm)', 'rhetoric (h câm)'],
+                howTo: '/h/: Thở nhẹ hơi từ họng. /l/: Đầu lưỡi chạm gờ lợi trên, hơi thoát qua hai bên rìa lưỡi. /r/: Đầu lưỡi cong nhẹ lên nhưng không chạm vòm miệng, môi hơi tròn.',
+                svgType: 'approximant'
+            },
+            {
+                id: 'w_j', category: 'consonants', ipa: '/w/ • /j/',
+                title: 'Bán nguyên âm /w/ & /j/',
+                examples: ['wrestle (w câm)', 'sword (w câm)', 'eulogy /j/'],
+                howTo: '/w/: Chu tròn môi nhỏ rồi mở nhanh sang nguyên âm sau. /j/: Nâng thân lưỡi gần vòm miệng cứng (như âm "y" trong tiếng Việt) rồi lướt nhanh.',
+                svgType: 'approximant'
+            }
+        ];
+
+        const EXERCISES_DB = {
+            consonants: [
+                {
+                    q: "Which word contains the voiced sound /ʒ/ (as in 'vision')?",
+                    wordToSpeak: "camouflage",
+                    options: ["brochure", "camouflage", "moustache", "champagne"],
+                    answer: 1,
+                    explanation: "'Camouflage' ends with /ʒ/ (/ˈkæməflɑːʒ/), whereas brochure, moustache, and champagne use voiceless /ʃ/."
+                },
+                {
+                    q: "Identify the word that starts with the voiceless dental fricative /θ/:",
+                    wordToSpeak: "thorough",
+                    options: ["though", "therefore", "thorough", "thus"],
+                    answer: 2,
+                    explanation: "'Thorough' (/ˈθʌrə/) uses voiceless /θ/. Function words like 'though', 'therefore', and 'thus' use voiced /ð/."
+                },
+                {
+                    q: "How is the 'ch' pronounced in the B2 word 'architecture'?",
+                    wordToSpeak: "architecture",
+                    options: ["/ʃ/", "/tʃ/", "/k/", "/dʒ/"],
+                    answer: 2,
+                    explanation: "In Greek-origin words like 'architecture' (/ˈɑːkɪtektʃə/), 'ch' is pronounced /k/, while 'tu' makes /tʃ/!"
+                },
+                {
+                    q: "Which pair of words has the EXACT same consonant sound at the underlined part: 'sol[d]ier' and...?",
+                    wordToSpeak: "soldier",
+                    options: ["proce[d]ure", "mea[s]ure", "ma[ch]ine", "au[th]or"],
+                    answer: 0,
+                    explanation: "Both 'soldier' (/ˈsəʊldʒə/) and 'procedure' (/prəˈsiːdʒə/) feature the voiced affricate /dʒ/."
+                },
+                {
+                    q: "Notice the noun vs. verb shift: 'breath' ends in /θ/. How does the verb 'breathe' end?",
+                    wordToSpeak: "breathe",
+                    options: ["/θ/ (voiceless)", "/ð/ (voiced)", "/t/ (stop)", "/z/ (fricative)"],
+                    answer: 1,
+                    explanation: "Adding the silent 'e' voices the final consonant: noun 'breath' /breθ/ → verb 'breathe' /briːð/."
+                },
+                {
+                    q: "Which word contains the sound /ʃ/ despite not being spelled with 'sh'?",
+                    wordToSpeak: "conscience",
+                    options: ["conscience", "seizure", "casual", "gauge"],
+                    answer: 0,
+                    explanation: "'Conscience' is pronounced /ˈkɒnʃəns/, containing the voiceless /ʃ/ sound."
+                },
+                {
+                    q: "In which word is 'th' pronounced as voiced /ð/?",
+                    wordToSpeak: "worthy",
+                    options: ["author", "sympathy", "worthy", "aesthetic"],
+                    answer: 2,
+                    explanation: "'Worthy' (/ˈwɜːði/) uses the voiced /ð/, while author, sympathy, and aesthetic all use voiceless /θ/."
+                },
+                {
+                    q: "Which of these B2 words has a /dʒ/ sound?",
+                    wordToSpeak: "gauge",
+                    options: ["genre", "gauge", "camouflage", "prestige"],
+                    answer: 1,
+                    explanation: "'Gauge' (/ɡeɪdʒ/) ends in /dʒ/. Genre, camouflage, and prestige all feature /ʒ/."
+                },
+                {
+                    q: "How is the 'c' pronounced in the musical instrument 'cello'?",
+                    wordToSpeak: "cello",
+                    options: ["/s/", "/k/", "/tʃ/", "/ʃ/"],
+                    answer: 2,
+                    explanation: "'Cello' is an Italian loanword pronounced /ˈtʃeləʊ/, starting with /tʃ/."
+                },
+                {
+                    q: "Which word contains a SILENT consonant?",
+                    wordToSpeak: "subtle",
+                    options: ["subtle", "mutual", "righteous", "seizure"],
+                    answer: 0,
+                    explanation: "In 'subtle' (/ˈsʌtl/), the letter 'b' is completely silent."
+                }
+            ],
+            ed: [
+                {
+                    q: "How is the -ed ending pronounced in 'acknowledged'?",
+                    wordToSpeak: "acknowledged",
+                    options: ["/t/", "/d/", "/ɪd/"],
+                    answer: 1,
+                    explanation: "'Acknowledge' ends in the voiced sound /dʒ/, so -ed is pronounced /d/ (no extra syllable)."
+                },
+                {
+                    q: "Which word adds an EXTRA syllable with the /ɪd/ ending?",
+                    wordToSpeak: "exaggerated",
+                    options: ["developed", "exaggerated", "embarrassed", "damaged"],
+                    answer: 1,
+                    explanation: "'Exaggerate' ends in a /t/ sound, triggering the /ɪd/ ending (/ɪɡˈzædʒəreɪtɪd/)."
+                },
+                {
+                    q: "How is the -ed ending pronounced in 'laughed'?",
+                    wordToSpeak: "laughed",
+                    options: ["/t/", "/d/", "/ɪd/"],
+                    answer: 0,
+                    explanation: "The 'gh' in 'laugh' sounds like voiceless /f/. Voiceless sounds take /t/ → /lɑːft/."
+                },
+                {
+                    q: "Select the word whose -ed ending is pronounced /t/:",
+                    wordToSpeak: "convinced",
+                    options: ["convinced", "realized", "persuaded", "breathed"],
+                    answer: 0,
+                    explanation: "'Convince' ends in voiceless /s/, so 'convinced' ends in /t/ (/kənˈvɪnst/)."
+                },
+                {
+                    q: "In careful B2 speech, how is 'worried' pronounced?",
+                    wordToSpeak: "worried",
+                    options: ["/wʌrɪt/", "/wʌrɪd/", "/wʌrɪɪd/"],
+                    answer: 1,
+                    explanation: "'Worry' ends in a vowel sound /i/, and all vowel sounds are voiced, so -ed is simply /d/."
+                },
+                {
+                    q: "How is the -ed ending pronounced in 'astonished'?",
+                    wordToSpeak: "astonished",
+                    options: ["/t/", "/d/", "/ɪd/"],
+                    answer: 0,
+                    explanation: "'Astonish' ends in the voiceless /ʃ/ sound, so -ed becomes /t/ (/əˈstɒnɪʃt/)."
+                },
+                {
+                    q: "Which word does NOT end with the /ɪd/ sound?",
+                    wordToSpeak: "weighed",
+                    options: ["prohibited", "weighed", "recommended", "hesitated"],
+                    answer: 1,
+                    explanation: "'Weigh' ends in the diphthong /eɪ/ (a voiced vowel sound), so 'weighed' ends in /d/ (/weɪd/)."
+                },
+                {
+                    q: "How is the -ed ending pronounced in 'breathed'?",
+                    wordToSpeak: "breathed",
+                    options: ["/t/", "/d/", "/ɪd/"],
+                    answer: 1,
+                    explanation: "The verb 'breathe' ends in the voiced consonant /ð/, so 'breathed' ends in /d/ (/briːðd/)."
+                },
+                {
+                    q: "Which word has the SAME -ed pronunciation as 'accomplished' (/t/)?",
+                    wordToSpeak: "accomplished",
+                    options: ["rehearsed", "measured", "afforded", "absorbed"],
+                    answer: 0,
+                    explanation: "'Rehearse' ends in voiceless /s/, so 'rehearsed' ends in /t/, matching 'accomplished'."
+                },
+                {
+                    q: "How many syllables are in the word 'scratched'?",
+                    wordToSpeak: "scratched",
+                    options: ["1 syllable", "2 syllables", "3 syllables"],
+                    answer: 0,
+                    explanation: "'Scratch' ends in voiceless /tʃ/, so -ed is pronounced /t/ (/skrætʃt/)—still just 1 single syllable!"
+                }
+            ],
+            homophones: [
+                {
+                    q: "Which word is an exact homophone for 'colonel' (/ˈkɜːnl/)?",
+                    wordToSpeak: "colonel",
+                    options: ["colonial", "kernel", "column", "coronal"],
+                    answer: 1,
+                    explanation: "Both 'colonel' (military rank) and 'kernel' (seed/core) are pronounced /ˈkɜːnl/!"
+                },
+                {
+                    q: "Choose the homophone that completes the B2 sentence: 'The plane remained ______ on the runway.'",
+                    wordToSpeak: "stationary",
+                    options: ["stationery (paper/pens)", "stationary (not moving)"],
+                    answer: 1,
+                    explanation: "Both sound like /ˈsteɪʃənəri/. 'Stationary' with an 'a' means standing still."
+                },
+                {
+                    q: "Which word is NOT a homophone with the other two?",
+                    wordToSpeak: "aisle",
+                    options: ["aisle", "isle", "ail"],
+                    answer: 2,
+                    explanation: "'Aisle' and 'isle' are both pronounced /aɪl/, whereas 'ail' is pronounced /eɪl/."
+                },
+                {
+                    q: "What is the exact homophone of 'suite' (a set of rooms)?",
+                    wordToSpeak: "suite",
+                    options: ["suit", "sweet", "sweat", "soot"],
+                    answer: 1,
+                    explanation: "'Suite' is pronounced /swiːt/, identical to 'sweet'!"
+                },
+                {
+                    q: "Which word shares the exact IPA transcription /kjuː/ with 'queue'?",
+                    wordToSpeak: "queue",
+                    options: ["quay", "cue", "coy", "key"],
+                    answer: 1,
+                    explanation: "'Queue' (a line of people) and 'cue' (a signal) are both pronounced /kjuː/."
+                },
+                {
+                    q: "Which word is pronounced identically to 'heir' (someone who inherits)?",
+                    wordToSpeak: "heir",
+                    options: ["hair", "air", "here", "her"],
+                    answer: 1,
+                    explanation: "Because the 'h' in 'heir' is silent, both 'heir' and 'air' are pronounced /eə/."
+                },
+                {
+                    q: "Find the homophone for 'draught' (a current of cool air, UK spelling):",
+                    wordToSpeak: "draught",
+                    options: ["drought", "draft", "drift", "draped"],
+                    answer: 1,
+                    explanation: "Both 'draught' and 'draft' are pronounced /drɑːft/."
+                },
+                {
+                    q: "Which word sounds identical to 'coarse' (rough texture)?",
+                    wordToSpeak: "coarse",
+                    options: ["curse", "course", "corpse", "cause"],
+                    answer: 1,
+                    explanation: "'Coarse' and 'course' share the exact pronunciation /kɔːs/."
+                },
+                {
+                    q: "Which word is a homophone of 'vain' (excessively proud)?",
+                    wordToSpeak: "vain",
+                    options: ["vein", "vine", "van", "wane"],
+                    answer: 0,
+                    explanation: "'Vain', 'vein' (blood vessel), and 'vane' (weather vane) are all pronounced /veɪn/."
+                },
+                {
+                    q: "Which word is pronounced /sɔː/—identical to 'soar' (fly high)?",
+                    wordToSpeak: "soar",
+                    options: ["sour", "sore", "sew", "sow"],
+                    answer: 1,
+                    explanation: "'Soar', 'sore' (painful), and 'saw' are homophones pronounced /sɔː/."
+                }
+            ],
+            rhyme: [
+                {
+                    q: "Which B2 word rhymes with 'though' (/ðəʊ/)?",
+                    wordToSpeak: "though",
+                    options: ["through", "tough", "dough", "plough"],
+                    answer: 2,
+                    explanation: "'Though' and 'dough' both end with the diphthong /əʊ/. ('Through'=/uː/, 'tough'=/ʌf/, 'plough'=/aʊ/)."
+                },
+                {
+                    q: "Find the true rhyme for 'height' (/haɪt/):",
+                    wordToSpeak: "height",
+                    options: ["weight", "eight", "bite", "freight"],
+                    answer: 2,
+                    explanation: "Despite the 'ei' spelling, 'height' has the /aɪ/ vowel and rhymes with 'bite', 'sight', and 'kite'."
+                },
+                {
+                    q: "Which word rhymes with 'drought' (/draʊt/ - lack of rain)?",
+                    wordToSpeak: "drought",
+                    options: ["bought", "shout", "caught", "cough"],
+                    answer: 1,
+                    explanation: "'Drought' uses the /aʊ/ diphthong and rhymes with 'shout' and 'doubt'."
+                },
+                {
+                    q: "Which word rhymes perfectly with 'chaos' (/ˈkeɪɒs/)?",
+                    wordToSpeak: "chaos",
+                    options: ["seance", "pay-off", "K-os (say 'K-oss')", "gross"],
+                    answer: 2,
+                    explanation: "'Chaos' has two syllables (/ˈkeɪ.ɒs/), rhyming with 'K-oss'!"
+                },
+                {
+                    q: "Select the word that rhymes with 'bury' (/ˈberi/):",
+                    wordToSpeak: "bury",
+                    options: ["fury", "berry", "hurry", "jury"],
+                    answer: 1,
+                    explanation: "'Bury' and 'berry' are actually homophones—both are pronounced /ˈberi/!"
+                },
+                {
+                    q: "Which word rhymes with 'plough' (/plaʊ/)?",
+                    wordToSpeak: "plough",
+                    options: ["cough", "enough", "bough", "trough"],
+                    answer: 2,
+                    explanation: "'Plough' and 'bough' (a main tree branch) both end with /aʊ/."
+                },
+                {
+                    q: "Find the word that rhymes with 'gauge' (/ɡeɪdʒ/):",
+                    wordToSpeak: "gauge",
+                    options: ["language", "stage", "luggage", "sausage"],
+                    answer: 1,
+                    explanation: "'Gauge' is pronounced /ɡeɪdʒ/ and rhymes with 'stage', 'page', and 'cage'."
+                },
+                {
+                    q: "Which word rhymes with 'yacht' (/jɒt/)?",
+                    wordToSpeak: "yacht",
+                    options: ["caught", "hat", "hot", "late"],
+                    answer: 2,
+                    explanation: "In British English, 'yacht' is pronounced /jɒt/, rhyming with 'hot', 'lot', and 'spot'."
+                },
+                {
+                    q: "Which word rhymes with 'sew' (/səʊ/)?",
+                    wordToSpeak: "sew",
+                    options: ["few", "new", "crow", "dew"],
+                    answer: 2,
+                    explanation: "'Sew' is pronounced /səʊ/ (like 'so'), so it rhymes with 'crow' and 'glow'!"
+                },
+                {
+                    q: "Select the word that rhymes with 'fatigue' (/fəˈtiːɡ/):",
+                    wordToSpeak: "fatigue",
+                    options: ["argue", "intrigue", "vague", "plague"],
+                    answer: 1,
+                    explanation: "'Fatigue' and 'intrigue' both end with the stressed syllable /ˈtiːɡ/ - /ˈtriːɡ/."
+                }
+            ]
+        };
+
+        const SORTER_WORDS = {
+            ed: [
+                { word: 'watched', target: '/t/' },
+                { word: 'laughed', target: '/t/' },
+                { word: 'developed', target: '/t/' },
+                { word: 'relaxed', target: '/t/' },
+                { word: 'accomplished', target: '/t/' },
+                { word: 'convinced', target: '/t/' },
+                { word: 'damaged', target: '/d/' },
+                { word: 'realized', target: '/d/' },
+                { word: 'offered', target: '/d/' },
+                { word: 'allowed', target: '/d/' },
+                { word: 'acknowledged', target: '/d/' },
+                { word: 'breathed', target: '/d/' },
+                { word: 'persuaded', target: '/ɪd/' },
+                { word: 'decided', target: '/ɪd/' },
+                { word: 'accepted', target: '/ɪd/' },
+                { word: 'avoided', target: '/ɪd/' },
+                { word: 'exaggerated', target: '/ɪd/' },
+                { word: 'prohibited', target: '/ɪd/' }
+            ],
+            fricatives: [
+                { word: 'brochure', target: '/ʃ/' },
+                { word: 'ambitious', target: '/ʃ/' },
+                { word: 'machine', target: '/ʃ/' },
+                { word: 'conscience', target: '/ʃ/' },
+                { word: 'mature', target: '/tʃ/' },
+                { word: 'righteous', target: '/tʃ/' },
+                { word: 'century', target: '/tʃ/' },
+                { word: 'cello', target: '/tʃ/' },
+                { word: 'exaggerate', target: '/dʒ/' },
+                { word: 'procedure', target: '/dʒ/' },
+                { word: 'soldier', target: '/dʒ/' },
+                { word: 'gauge', target: '/dʒ/' },
+                { word: 'camouflage', target: '/ʒ/' },
+                { word: 'genre', target: '/ʒ/' },
+                { word: 'seizure', target: '/ʒ/' },
+                { word: 'measure', target: '/ʒ/' }
+            ],
+            th: [
+                { word: 'thorough', target: '/θ/' },
+                { word: 'author', target: '/θ/' },
+                { word: 'breath', target: '/θ/' },
+                { word: 'aesthetic', target: '/θ/' },
+                { word: 'sympathy', target: '/θ/' },
+                { word: 'authentic', target: '/θ/' },
+                { word: 'breathe', target: '/ð/' },
+                { word: 'worthy', target: '/ð/' },
+                { word: 'rhythm', target: '/ð/' },
+                { word: 'nevertheless', target: '/ð/' },
+                { word: 'soothe', target: '/ð/' },
+                { word: 'furthermore', target: '/ð/' }
+            ],
+            vowels: [
+                { word: 'women', target: '/ɪ/' },
+                { word: 'busy', target: '/ɪ/' },
+                { word: 'counterfeit', target: '/ɪ/' },
+                { word: 'colleague', target: '/iː/' },
+                { word: 'fatigue', target: '/iː/' },
+                { word: 'receipt', target: '/iː/' },
+                { word: 'bury', target: '/e/' },
+                { word: 'jeopardy', target: '/e/' },
+                { word: 'endeavour', target: '/e/' }
+            ]
+        };
+
+        const MEMORY_PAIRS = [
+            { a: 'colonel', b: 'kernel', ipa: '/ˈkɜːnl/' },
+            { a: 'queue', b: 'cue', ipa: '/kjuː/' },
+            { a: 'suite', b: 'sweet', ipa: '/swiːt/' },
+            { a: 'aisle', b: 'isle', ipa: '/aɪl/' },
+            { a: 'bury', b: 'berry', ipa: '/ˈberi/' },
+            { a: 'though', b: 'dough', ipa: '/ðəʊ/ - /dəʊ/' },
+            { a: 'plough', b: 'bough', ipa: '/plaʊ/ - /baʊ/' },
+            { a: 'bear', b: 'bare', ipa: '/beə/' },
+            { a: 'heir', b: 'air', ipa: '/eə/' },
+            { a: 'coarse', b: 'course', ipa: '/kɔːs/' },
+            { a: 'vain', b: 'vein', ipa: '/veɪn/' },
+            { a: 'draught', b: 'draft', ipa: '/drɑːft/' }
+        ];
+
+        // ==========================================
+        // INITIALIZATION & LOGIN LOGIC
+        // ==========================================
+        window.onload = function() {
+            renderAvatarChoices();
+        };
+
+        function renderAvatarChoices() {
+            const grid = document.getElementById('avatar-grid');
+            grid.innerHTML = AVATARS.map((av, idx) => `
+                <button type="button" onclick="selectAvatar(${idx})" id="av-btn-${idx}"
+                    class="p-3 rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${idx === 0 ? 'border-indigo-600 bg-indigo-50 scale-105 shadow-sm' : 'border-slate-200 bg-slate-50 hover:bg-white'}">
+                    <span class="text-3xl mb-1">${av.emoji}</span>
+                    <span class="text-xs font-semibold text-slate-600">${av.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectAvatar(idx) {
+            state.selectedAvatarIndex = idx;
+            AVATARS.forEach((_, i) => {
+                const btn = document.getElementById(`av-btn-${i}`);
+                if (i === idx) {
+                    btn.className = "p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 scale-105 shadow-sm flex flex-col items-center justify-center transition-all";
+                } else {
+                    btn.className = "p-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-white flex flex-col items-center justify-center transition-all";
+                }
+            });
+        }
+
+        function startStudying() {
+            const nameInput = document.getElementById('student-name-input').value.trim();
+            const errEl = document.getElementById('login-error');
+
+            if (!nameInput) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+
+            state.studentName = nameInput;
+            state.avatar = AVATARS[state.selectedAvatarIndex].emoji;
+
+            // Update Header
+            document.getElementById('header-name').innerText = state.studentName;
+            document.getElementById('header-avatar').innerText = state.avatar;
+            updateStarDisplay(0);
+
+            // Transition Screens
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('navbar').classList.remove('hidden');
+
+            // Initialize sections
+            renderGuideCards('all');
+            loadExerciseTopic('consonants');
+            initSorterGame();
+            initMemoryGame();
+
+            switchTab('guide');
+            showToast(`Welcome, ${state.studentName}!`, "Click any sound card to start learning.", state.avatar);
+        }
+
+        function logout() {
+            document.getElementById('navbar').classList.add('hidden');
+            ['guide', 'exercises', 'games'].forEach(t => document.getElementById(`screen-${t}`).classList.add('hidden'));
+            document.getElementById('screen-login').classList.remove('hidden');
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            ['guide', 'exercises', 'games'].forEach(t => {
+                const screen = document.getElementById(`screen-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    screen.classList.remove('hidden');
+                    btn.className = "nav-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 bg-white text-indigo-600 shadow-sm";
+                } else {
+                    screen.classList.add('hidden');
+                    btn.className = "nav-btn flex-1 sm:flex-initial px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-all flex items-center justify-center gap-1.5";
+                }
+            });
+        }
+
+        // ==========================================
+        // STAR REWARD & SPEECH SYNTHESIS SYSTEM
+        // ==========================================
+        function addStars(amount, reason) {
+            state.stars += amount;
+            updateStarDisplay(amount);
+            showToast(`+${amount} Star${amount > 1 ? 's' : ''}!`, reason, '⭐');
+        }
+
+        function updateStarDisplay(added) {
+            const countEl = document.getElementById('star-count');
+            const badgeEl = document.getElementById('star-badge');
+            countEl.innerText = state.stars;
+            if (added > 0) {
+                badgeEl.classList.remove('star-animate');
+                void badgeEl.offsetWidth; // trigger reflow
+                badgeEl.classList.add('star-animate');
+            }
+        }
+
+        function showToast(title, msg, icon = '⭐') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').innerText = icon;
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function speakWord(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            // Clean IPA slashes if passed
+            const cleanText = text.replace(/\/.*?\//g, '').trim();
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'en-GB'; // Clear British/Standard B2 articulation
+            utterance.rate = 0.88;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ==========================================
+        // PART 1: VISUAL GUIDE & SVG ARTICULATION DIAGRAMS
+        // ==========================================
+        function getArticulationSVG(type) {
+            // Custom illustrated mouth/tongue cross-sections & rule diagrams
+            const baseHead = `
+                <rect width="240" height="130" rx="16" fill="#EEF2FF"/>
+                <!-- Upper palate & teeth -->
+                <path d="M 40 35 Q 110 20 175 45 L 175 60 L 165 60 L 165 48 Q 110 32 45 45 Z" fill="#CBD5E1"/>
+                <!-- Upper front tooth -->
+                <path d="M 165 48 L 173 48 L 171 64 L 165 64 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                <!-- Lower jaw & tooth -->
+                <path d="M 45 95 Q 110 105 170 90 L 170 78 L 164 78 L 164 86 Q 110 95 45 86 Z" fill="#CBD5E1"/>
+                <path d="M 164 74 L 170 74 L 170 86 L 164 86 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+            `;
+
+            if (type === 'sh' || type === 'zh') {
+                const voiced = type === 'zh';
+                return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                    ${baseHead}
+                    <!-- Tongue raised near postalveolar ridge without touching -->
+                    <path d="M 55 88 Q 115 48 152 56 Q 158 65 135 88 Z" fill="#F43F5E" opacity="0.85"/>
+                    <!-- Airflow arrows -->
+                    <path d="M 140 46 Q 165 48 195 58" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="4 3" fill="none"/>
+                    <polygon points="198,59 190,54 191,62" fill="#0284C7"/>
+                    <!-- Lips rounded indicator -->
+                    <circle cx="182" cy="68" r="10" fill="none" stroke="#6366F1" stroke-width="2" stroke-dasharray="2 2"/>
+                    <text x="12" y="22" font-size="10.5" font-weight="bold" fill="#4338CA">Lưỡi nâng gần vòm • Môi chu tròn</text>
+                    ${voiced ? '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#E11D48">⚡ Dây thanh quản RUNG (Hữu thanh)</text>' : '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#64748B">💨 Chỉ đẩy hơi (Vô thanh)</text>'}
+                </svg>`;
+            }
+
+            if (type === 'tsh' || type === 'dzh') {
+                const voiced = type === 'dzh';
+                return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                    ${baseHead}
+                    <!-- Tongue touching alveolar ridge (stop + release) -->
+                    <path d="M 55 88 Q 115 42 162 47 Q 160 66 135 88 Z" fill="#F43F5E" opacity="0.9"/>
+                    <!-- Burst star -->
+                    <circle cx="163" cy="52" r="6" fill="#F59E0B"/>
+                    <path d="M 168 54 L 198 64" stroke="#F59E0B" stroke-width="3" fill="none"/>
+                    <text x="12" y="22" font-size="10.5" font-weight="bold" fill="#4338CA">1. Chạm gờ lợi → 2. Bật hơi mạnh</text>
+                    ${voiced ? '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#E11D48">⚡ Dây thanh quản RUNG (Hữu thanh)</text>' : '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#64748B">💥 Bật hơi dứt khoát (Vô thanh)</text>'}
+                </svg>`;
+            }
+
+            if (type === 'th_voiceless' || type === 'th_voiced') {
+                const voiced = type === 'th_voiced';
+                return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                    ${baseHead}
+                    <!-- Tongue tip poking between teeth -->
+                    <path d="M 55 88 Q 120 64 178 69 Q 175 76 135 88 Z" fill="#F43F5E" opacity="0.9"/>
+                    <!-- Air escaping over tip -->
+                    <path d="M 168 65 L 205 67" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="3 2" fill="none"/>
+                    <text x="12" y="22" font-size="10.5" font-weight="bold" fill="#4338CA">Đầu lưỡi đặt GIỮA hai hàm răng</text>
+                    ${voiced ? '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#E11D48">⚡ Rung đầu lưỡi & cổ họng (Hữu thanh)</text>' : '<text x="12" y="120" font-size="10.5" font-weight="bold" fill="#64748B">🌬️ Thổi hơi nhẹ nhàng (Vô thanh)</text>'}
+                </svg>`;
+            }
+
+            if (type === 'ed') {
+                return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                    <rect width="240" height="130" rx="16" fill="#ECFDF5"/>
+                    <rect x="12" y="18" width="66" height="94" rx="10" fill="#FFFFFF" stroke="#A7F3D0"/>
+                    <text x="45" y="45" text-anchor="middle" font-size="16" font-weight="bold" fill="#059669">/ɪd/</text>
+                    <text x="45" y="68" text-anchor="middle" font-size="9.5" fill="#334155">Sau /t, d/</text>
+                    <text x="45" y="85" text-anchor="middle" font-size="9" fill="#64748B">+1 Âm tiết</text>
+
+                    <rect x="87" y="18" width="66" height="94" rx="10" fill="#FFFFFF" stroke="#A7F3D0"/>
+                    <text x="120" y="45" text-anchor="middle" font-size="16" font-weight="bold" fill="#0284C7">/t/</text>
+                    <text x="120" y="68" text-anchor="middle" font-size="9.5" fill="#334155">Âm vô thanh</text>
+                    <text x="120" y="85" text-anchor="middle" font-size="9" fill="#64748B">p, k, f, s, ʃ, tʃ</text>
+
+                    <rect x="162" y="18" width="66" height="94" rx="10" fill="#FFFFFF" stroke="#A7F3D0"/>
+                    <text x="195" y="45" text-anchor="middle" font-size="16" font-weight="bold" fill="#7C3AED">/d/</text>
+                    <text x="195" y="68" text-anchor="middle" font-size="9.5" fill="#334155">Âm hữu thanh</text>
+                    <text x="195" y="85" text-anchor="middle" font-size="9" fill="#64748B">Nguyên âm & b,g,v...</text>
+                </svg>`;
+            }
+
+            // Homophones / Rhyme visual
+            if (type === 'homo' || type === 'rhyme') {
+                return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                    <rect width="240" height="130" rx="16" fill="#FAF5FF"/>
+                    <rect x="18" y="25" width="85" height="44" rx="12" fill="#FFFFFF" stroke="#D8B4FE"/>
+                    <text x="60" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#6B21A8">${type === 'homo' ? 'Colonel' : 'Though'}</text>
+                    
+                    <rect x="137" y="25" width="85" height="44" rx="12" fill="#FFFFFF" stroke="#D8B4FE"/>
+                    <text x="179" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#6B21A8">${type === 'homo' ? 'Kernel' : 'Dough'}</text>
+
+                    <path d="M 60 72 Q 120 105 179 72" stroke="#9333EA" stroke-width="2.5" fill="none"/>
+                    <rect x="65" y="86" width="110" height="24" rx="12" fill="#9333EA"/>
+                    <text x="120" y="102" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#FFFFFF">${type === 'homo' ? '/ˈkɜːnl/ = ĐỌC GIỐNG' : 'Vần điệu: /əʊ/'}</text>
+                </svg>`;
+            }
+
+            // Additional IPA Mouth Diagrams (Vowels, Diphthongs, Other Consonants)
+            const diagramConfigs = {
+                'vowel_front_high': { label: 'Lưỡi nâng cao phía trước', sub: 'Môi căng hoặc thả lỏng nhẹ', dotX: 145, dotY: 54 },
+                'vowel_front_mid': { label: 'Lưỡi ở độ cao trung bình trước', sub: 'Miệng mở vừa phải', dotX: 142, dotY: 66 },
+                'vowel_front_low': { label: 'Hàm hạ thấp • Lưỡi dẹt trước', sub: 'Mở rộng khẩu hình miệng', dotX: 138, dotY: 80 },
+                'vowel_center': { label: 'Lưỡi đặt giữa khoang miệng', sub: 'Môi & hàm thả lỏng tự nhiên', dotX: 112, dotY: 66 },
+                'vowel_back_high': { label: 'Cuống lưỡi nâng cao phía sau', sub: 'Môi chu tròn nhỏ', dotX: 80, dotY: 54 },
+                'vowel_back_mid': { label: 'Cuống lưỡi lùi sau độ cao vừa', sub: 'Môi tròn hướng về trước', dotX: 82, dotY: 66 },
+                'vowel_back_low': { label: 'Cuống lưỡi hạ thấp phía sau', sub: 'Mở rộng khoang họng', dotX: 85, dotY: 79 },
+                'diphthong': { label: 'Trượt khẩu hình từ âm 1 → âm 2', sub: 'Âm đầu rõ, âm sau lướt nhẹ', dotX: 120, dotY: 65, isGlide: true },
+                'bilabial': { label: 'Mím chặt hai môi rồi bật hơi', sub: 'Lưu ý các từ có âm câm (b, p)', dotX: 174, dotY: 69 },
+                'alveolar': { label: 'Đầu lưỡi hướng tới gờ lợi trên', sub: 'Chạm bật (/t,d/) hoặc rít hơi (/s,z/)', dotX: 158, dotY: 50 },
+                'velar': { label: 'Cuống lưỡi chạm ngạc mềm sau', sub: 'Bật luồng hơi từ cuống họng', dotX: 82, dotY: 46 },
+                'labiodental': { label: 'Răng trên chạm nhẹ môi dưới', sub: 'Thổi hơi đều qua khe răng môi', dotX: 170, dotY: 65 },
+                'nasal': { label: 'Chặn hơi miệng • Đẩy qua MŨI', sub: 'Đặt tay lên mũi sẽ thấy rung', dotX: 115, dotY: 32 },
+                'approximant': { label: 'Luồng hơi lướt tự do không cản', sub: 'Lưỡi cong hoặc môi tròn nhẹ', dotX: 130, dotY: 60 }
+            };
+
+            const cfg = diagramConfigs[type] || diagramConfigs['vowel_center'];
+            return `<svg viewBox="0 0 240 130" class="w-full h-32 rounded-2xl border border-indigo-100">
+                ${baseHead}
+                <path d="M 55 88 Q 110 62 158 76 Q 152 86 135 88 Z" fill="#F43F5E" opacity="0.65"/>
+                ${cfg.isGlide 
+                    ? `<path d="M 95 75 Q 125 52 155 62" stroke="#4F46E5" stroke-width="3" fill="none"/><polygon points="158,63 150,58 151,66" fill="#4F46E5"/>`
+                    : `<circle cx="${cfg.dotX}" cy="${cfg.dotY}" r="7" fill="#4F46E5" opacity="0.9"/><circle cx="${cfg.dotX}" cy="${cfg.dotY}" r="12" fill="none" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="2 2"/>`
+                }
+                <text x="12" y="22" font-size="10.5" font-weight="bold" fill="#4338CA">${cfg.label}</text>
+                <text x="12" y="120" font-size="10" font-weight="bold" fill="#475569">💡 ${cfg.sub}</text>
+            </svg>`;
+        }
+
+        function filterGuide(category, btnEl) {
+            document.querySelectorAll('.guide-filter').forEach(btn => {
+                btn.className = "guide-filter px-4 py-2 rounded-2xl text-sm font-semibold bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200 transition-all";
+            });
+            if (btnEl) {
+                btnEl.className = "guide-filter active px-4 py-2 rounded-2xl text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all";
+            }
+            renderGuideCards(category);
+        }
+
+        function renderGuideCards(filter) {
+            const grid = document.getElementById('guide-grid');
+            const items = filter === 'all' ? GUIDE_DATA : GUIDE_DATA.filter(item => item.category === filter);
+
+            grid.innerHTML = items.map(item => `
+                <div class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 flex flex-col justify-between bounce-hover">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="font-display font-bold text-xl text-indigo-700 bg-indigo-50 px-3.5 py-1 rounded-2xl border border-indigo-100">
+                                ${item.ipa}
+                            </span>
+                            <button onclick="speakWord('${item.examples[0]}')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition-colors" title="Nghe từ mẫu">
+                                🔊
+                            </button>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-slate-900 mb-3">${item.title}</h3>
+                        
+                        <!-- Articulation Picture -->
+                        <div class="mb-4">
+                            ${getArticulationSVG(item.svgType)}
+                        </div>
+
+                        <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                            ${item.howTo}
+                        </p>
+                    </div>
+
+                    <!-- Interactive Example Chips -->
+                    <div class="pt-3 border-t border-slate-100">
+                        <span class="text-xs font-bold text-slate-400 uppercase block mb-2">Chạm để nghe ví dụ trình độ B2:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${item.examples.map(ex => `
+                                <button onclick="speakWord('${ex}')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1">
+                                    <span>${ex}</span>
+                                    <span class="opacity-60 text-[10px]">🔊</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // PART 2: INTERACTIVE EXERCISES ENGINE
+        // ==========================================
+        let exState = {
+            topic: 'consonants',
+            index: 0,
+            sessionStars: 0,
+            answered: false
+        };
+
+        function loadExerciseTopic(topic) {
+            exState = { topic, index: 0, sessionStars: 0, answered: false };
+
+            // Update topic buttons
+            document.querySelectorAll('.ex-topic-btn').forEach(btn => {
+                btn.className = "ex-topic-btn p-3.5 rounded-2xl bg-white text-slate-700 hover:bg-indigo-50 border border-slate-200 font-semibold text-sm text-left transition-all";
+            });
+            const activeBtn = document.getElementById(`ex-btn-${topic}`);
+            activeBtn.className = "ex-topic-btn p-3.5 rounded-2xl bg-indigo-600 text-white font-semibold text-sm text-left shadow-md transition-all";
+
+            renderExerciseQuestion();
+        }
+
+        function renderExerciseQuestion() {
+            const questions = EXERCISES_DB[exState.topic];
+            const container = document.getElementById('ex-content');
+            const progressText = document.getElementById('ex-progress-text');
+            const scoreText = document.getElementById('ex-score-text');
+            const progressBar = document.getElementById('ex-progress-bar');
+
+            scoreText.innerText = `Session Stars: ${exState.sessionStars} ⭐`;
+
+            // Check if quiz completed
+            if (exState.index >= questions.length) {
+                progressText.innerText = "Module Completed!";
+                progressBar.style.width = "100%";
+                container.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-6xl mb-4">🏆</div>
+                        <h3 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 mb-2">Fantastic Job, ${state.studentName}!</h3>
+                        <p class="text-slate-600 mb-6">You earned <strong class="text-amber-600">${exState.sessionStars} Stars</strong> in this module.</p>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="loadExerciseTopic('${exState.topic}')" class="px-6 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition-colors">
+                                Practice Again 🔄
+                            </button>
+                            <button onclick="switchTab('games')" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-colors">
+                                Play Pronunciation Games 🎮
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const qObj = questions[exState.index];
+            exState.answered = false;
+
+            progressText.innerText = `Question ${exState.index + 1} of ${questions.length}`;
+            progressBar.style.width = `${((exState.index + 1) / questions.length) * 100}%`;
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <div class="flex items-start justify-between gap-4">
+                        <h3 class="font-display font-bold text-xl sm:text-2xl text-slate-900 leading-snug">${qObj.q}</h3>
+                        <button onclick="speakWord('${qObj.wordToSpeak}')" class="shrink-0 px-3.5 py-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs flex items-center gap-1.5 border border-indigo-200 transition-colors">
+                            <span>🔊</span> Listen Clue
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    ${qObj.options.map((opt, idx) => `
+                        <button onclick="submitExerciseAnswer(${idx})" id="opt-btn-${idx}"
+                            class="p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 text-left font-semibold text-slate-800 transition-all flex items-center justify-between">
+                            <span>${opt}</span>
+                            <span id="opt-icon-${idx}" class="text-lg"></span>
+                        </button>
+                    `).join('')}
+                </div>
+
+                <div id="ex-feedback" class="hidden p-4 rounded-2xl mb-6 text-sm leading-relaxed"></div>
+
+                <div class="flex justify-end">
+                    <button id="ex-next-btn" onclick="nextExerciseQuestion()" class="hidden px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-bold text-base shadow-md transition-all">
+                        Next Question →
+                    </button>
+                </div>
+            `;
+        }
+
+        function submitExerciseAnswer(selectedIdx) {
+            if (exState.answered) return;
+            exState.answered = true;
+
+            const qObj = EXERCISES_DB[exState.topic][exState.index];
+            const isCorrect = selectedIdx === qObj.answer;
+
+            // Style options
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                const icon = document.getElementById(`opt-icon-${idx}`);
+                btn.disabled = true;
+
+                if (idx === qObj.answer) {
+                    btn.className = "p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-left font-bold text-emerald-900 flex items-center justify-between";
+                    icon.innerText = "✅";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-left font-bold text-rose-900 flex items-center justify-between";
+                    icon.innerText = "❌";
+                } else {
+                    btn.className = "p-4 rounded-2xl border-2 border-slate-100 bg-slate-50 text-left font-medium text-slate-400 flex items-center justify-between";
+                }
+            });
+
+            // Show feedback
+            const fb = document.getElementById('ex-feedback');
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                fb.className = "p-4 rounded-2xl mb-6 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-900";
+                fb.innerHTML = `<strong>Spot on! ⭐</strong> ${qObj.explanation}`;
+                exState.sessionStars += 1;
+                addStars(1, "Correct exercise answer!");
+                document.getElementById('ex-score-text').innerText = `Session Stars: ${exState.sessionStars} ⭐`;
+            } else {
+                fb.className = "p-4 rounded-2xl mb-6 text-sm leading-relaxed bg-rose-50 border border-rose-200 text-rose-900";
+                fb.innerHTML = `<strong>Not quite!</strong> ${qObj.explanation}`;
+            }
+
+            speakWord(qObj.wordToSpeak);
+            document.getElementById('ex-next-btn').classList.remove('hidden');
+        }
+
+        function nextExerciseQuestion() {
+            exState.index += 1;
+            renderExerciseQuestion();
+        }
+
+        // ==========================================
+        // PART 3: MINI-GAMES ENGINE
+        // ==========================================
+        function selectGame(gameName) {
+            const sorterArea = document.getElementById('game-sorter-area');
+            const memoryArea = document.getElementById('game-memory-area');
+            const tabSorter = document.getElementById('game-tab-sorter');
+            const tabMemory = document.getElementById('game-tab-memory');
+
+            if (gameName === 'sorter') {
+                sorterArea.classList.remove('hidden');
+                memoryArea.classList.add('hidden');
+                tabSorter.className = "px-5 py-3 rounded-2xl font-display font-bold text-base bg-purple-600 text-white shadow-md transition-all flex items-center gap-2";
+                tabMemory.className = "px-5 py-3 rounded-2xl font-display font-bold text-base bg-white text-slate-700 border border-slate-200 hover:bg-purple-50 transition-all flex items-center gap-2";
+            } else {
+                sorterArea.classList.add('hidden');
+                memoryArea.classList.remove('hidden');
+                tabMemory.className = "px-5 py-3 rounded-2xl font-display font-bold text-base bg-purple-600 text-white shadow-md transition-all flex items-center gap-2";
+                tabSorter.className = "px-5 py-3 rounded-2xl font-display font-bold text-base bg-white text-slate-700 border border-slate-200 hover:bg-purple-50 transition-all flex items-center gap-2";
+            }
+        }
+
+        // --- GAME 1: SOUND BASKET SORTER ---
+        let sorterState = {
+            currentItem: null,
+            streak: 0
+        };
+
+        function initSorterGame() {
+            const mode = document.getElementById('sorter-mode').value;
+            const basketsEl = document.getElementById('sorter-baskets');
+            let buckets = [];
+
+            if (mode === 'ed') {
+                buckets = ['/t/', '/d/', '/ɪd/'];
+                basketsEl.className = "grid grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto";
+            } else if (mode === 'fricatives') {
+                buckets = ['/ʃ/', '/tʃ/', '/dʒ/', '/ʒ/'];
+                basketsEl.className = "grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto";
+            } else if (mode === 'vowels') {
+                buckets = ['/ɪ/', '/iː/', '/e/'];
+                basketsEl.className = "grid grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto";
+            } else {
+                buckets = ['/θ/', '/ð/'];
+                basketsEl.className = "grid grid-cols-2 gap-4 max-w-md mx-auto";
+            }
+
+            basketsEl.innerHTML = buckets.map(b => `
+                <button onclick="checkSorterBucket('${b}')"
+                    class="py-6 px-4 rounded-3xl bg-slate-50 hover:bg-indigo-600 hover:text-white border-2 border-indigo-200 hover:border-indigo-600 font-display font-bold text-2xl sm:text-3xl text-indigo-900 shadow-sm transition-all transform active:scale-95 flex flex-col items-center gap-1">
+                    <span>${b}</span>
+                    <span class="text-xs font-sans font-semibold opacity-70">Drop Here</span>
+                </button>
+            `).join('');
+
+            pickNextSorterWord();
+        }
+
+        function pickNextSorterWord() {
+            const mode = document.getElementById('sorter-mode').value;
+            const pool = SORTER_WORDS[mode];
+            const next = pool[Math.floor(Math.random() * pool.length)];
+            sorterState.currentItem = next;
+            document.getElementById('sorter-word').innerText = next.word;
+        }
+
+        function checkSorterBucket(chosenBucket) {
+            const card = document.getElementById('sorter-card');
+            speakWord(sorterState.currentItem.word);
+
+            if (chosenBucket === sorterState.currentItem.target) {
+                sorterState.streak += 1;
+                document.getElementById('sorter-streak').innerText = sorterState.streak;
+
+                // Flash green
+                card.className = "bg-gradient-to-br from-emerald-500 to-teal-600 text-white px-10 py-8 rounded-3xl shadow-xl text-center transform scale-105 transition-all";
+                
+                if (sorterState.streak % 3 === 0) {
+                    addStars(2, `3-in-a-row Sound Sorter Streak! 🔥`);
+                }
+            } else {
+                sorterState.streak = 0;
+                document.getElementById('sorter-streak').innerText = 0;
+                // Flash red
+                card.className = "bg-gradient-to-br from-rose-500 to-pink-600 text-white px-10 py-8 rounded-3xl shadow-xl text-center transform scale-95 transition-all";
+                showToast("Oops!", `"${sorterState.currentItem.word}" belongs in ${sorterState.currentItem.target}`, "💡");
+            }
+
+            setTimeout(() => {
+                card.className = "bg-gradient-to-br from-indigo-500 to-purple-600 text-white px-10 py-8 rounded-3xl shadow-xl text-center transform transition-all";
+                pickNextSorterWord();
+            }, 650);
+        }
+
+        // --- GAME 2: MEMORY MATCH ---
+        let memoryState = {
+            cards: [],
+            flipped: [],
+            matchedCount: 0,
+            lockBoard: false
+        };
+
+        function initMemoryGame() {
+            // Pick 6 random pairs
+            const shuffledPairs = [...MEMORY_PAIRS].sort(() => 0.5 - Math.random()).slice(0, 6);
+            let deck = [];
+            shuffledPairs.forEach((pair, idx) => {
+                deck.push({ id: idx, word: pair.a, ipa: pair.ipa });
+                deck.push({ id: idx, word: pair.b, ipa: pair.ipa });
+            });
+            deck.sort(() => 0.5 - Math.random());
+
+            memoryState = {
+                cards: deck,
+                flipped: [],
+                matchedCount: 0,
+                lockBoard: false
+            };
+
+            document.getElementById('memory-pairs').innerText = '0';
+            renderMemoryGrid();
+        }
+
+        function renderMemoryGrid() {
+            const grid = document.getElementById('memory-grid');
+            grid.innerHTML = memoryState.cards.map((card, index) => `
+                <button onclick="flipMemoryCard(${index})" id="mem-card-${index}"
+                    class="h-24 sm:h-28 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-display font-bold text-lg sm:text-xl shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center p-2">
+                    <span class="text-2xl">❓</span>
+                </button>
+            `).join('');
+        }
+
+        function flipMemoryCard(index) {
+            if (memoryState.lockBoard) return;
+            const btn = document.getElementById(`mem-card-${index}`);
+            if (btn.dataset.matched === 'true' || memoryState.flipped.includes(index)) return;
+
+            const cardData = memoryState.cards[index];
+            speakWord(cardData.word);
+
+            // Reveal card
+            btn.className = "h-24 sm:h-28 rounded-2xl bg-white border-2 border-purple-500 text-slate-900 font-display font-bold text-lg sm:text-xl shadow-inner transition-all flex flex-col items-center justify-center p-2";
+            btn.innerHTML = `<span>${cardData.word}</span><span class="text-[11px] font-sans text-purple-600 font-semibold mt-1">${cardData.ipa}</span>`;
+
+            memoryState.flipped.push(index);
+
+            if (memoryState.flipped.length === 2) {
+                checkMemoryMatch();
+            }
+        }
+
+        function checkMemoryMatch() {
+            memoryState.lockBoard = true;
+            const [idx1, idx2] = memoryState.flipped;
+            const card1 = memoryState.cards[idx1];
+            const card2 = memoryState.cards[idx2];
+            const btn1 = document.getElementById(`mem-card-${idx1}`);
+            const btn2 = document.getElementById(`mem-card-${idx2}`);
+
+            if (card1.id === card2.id) {
+                // Match!
+                btn1.dataset.matched = 'true';
+                btn2.dataset.matched = 'true';
+                btn1.className = "h-24 sm:h-28 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 font-display font-bold text-lg sm:text-xl flex flex-col items-center justify-center p-2";
+                btn2.className = "h-24 sm:h-28 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 font-display font-bold text-lg sm:text-xl flex flex-col items-center justify-center p-2";
+
+                memoryState.matchedCount += 1;
+                document.getElementById('memory-pairs').innerText = memoryState.matchedCount;
+                memoryState.flipped = [];
+                memoryState.lockBoard = false;
+
+                if (memoryState.matchedCount === 6) {
+                    addStars(3, "Cleared the Homophone & Rhyme Board! 🏆");
+                }
+            } else {
+                // No match
+                setTimeout(() => {
+                    [btn1, btn2].forEach(b => {
+                        b.className = "h-24 sm:h-28 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-display font-bold text-lg sm:text-xl shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center p-2";
+                        b.innerHTML = `<span class="text-2xl">❓</span>`;
+                    });
+                    memoryState.flipped = [];
+                    memoryState.lockBoard = false;
+                }, 900);
+            }
+        }
+    </script>
+</body>
+</html>
